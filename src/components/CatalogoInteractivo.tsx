@@ -58,8 +58,15 @@ export default function CatalogoInteractivo({ productos, categorias, categoriaFi
   useEffect(() => {
     const q = busquedaDesdeUrl();
     if (q) setBusqueda(q);
+    // El enlace de "Nuestras marcas" puede no escribir la marca exactamente
+    // igual que en los productos (mayúsculas, guiones o espacios): se busca la
+    // marca real que coincide para que el filtro siempre traiga sus productos.
     const marca = marcaDesdeUrl();
-    if (marca) setMarcas([marca]);
+    if (marca) {
+      const clave = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const real = productos.map((p) => marcaVisible(p.marca)).find((m) => clave(m) === clave(marca));
+      setMarcas([real ?? marca]);
+    }
     const sub = paramDesdeUrl("sub");
     if (sub) setSubcategoria(sub);
     const t = paramDesdeUrl("tipo");

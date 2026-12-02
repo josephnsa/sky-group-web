@@ -71,7 +71,7 @@ export const MARCAS = [
   { nombre: "TACPRO", logo: "/images/brand/marcas/tacpro.png", desc: "Focos y faros LED de alta gama" },
   { nombre: "SKYLINE", logo: "/images/brand/marcas/skyline.png", desc: "Barras transversales, parrillas, porta equipajes, canopys y tapas de tolva" },
   { nombre: "SPORTS", logo: "/images/brand/marcas/sports.png", desc: "Accesorios tuning" },
-  { nombre: "RoadSafe", logo: "/images/brand/marcas/roadsafe.png", desc: "Cinturón de seguridad y cintas reflectivas" },
+  { nombre: "SK-PRO ROADSAFE", logo: "/images/brand/marcas/roadsafe.png", desc: "Cinturón de seguridad y cintas reflectivas" },
   // Logo en "PAG WEB SKY/LOGOS/LOGOS BLOX"; listada entre las marcas con garantía extendida (GARANTIAS - INFO OK.docx).
   { nombre: "BLOX", logo: "/images/brand/marcas/blox.png", desc: "Tuercas para aro y tapas de pitón" },
 ]; // TODO: agregar más marcas si el negocio trabaja otras
