@@ -1,0 +1,75 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import ProductGrid from "../../components/ProductGrid";
+import { productos } from "../../data/catalog";
+import { paginasDeMarca } from "../../lib/marcas-paginas";
+import { migasJsonLd, absoluta } from "../../lib/seo";
+
+export function getStaticPaths() {
+  return paginasDeMarca(productos).map((p) => ({ params: { marca: p.slug }, props: { pagina: p } }));
+}
+
+const { pagina } = Astro.props;
+const lista = pagina.productos;
+const categorias = [...new Set(lista.map((p) => p.categoria))];
+const tipos = [...new Set(lista.map((p) => p.subcategoria))];
+const descripcion = `${pagina.nombre}${pagina.desc ? `: ${pagina.desc.charAt(0).toLowerCase()}${pagina.desc.slice(1)}` : ""}. ${lista.length} producto${lista.length !== 1 ? "s" : ""} ${pagina.nombre} en SKY Group, con envíos a todo el Perú y atención por WhatsApp.`;
+const ruta = `/marca/${pagina.slug}/`;
+const listaJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: `Productos ${pagina.nombre}`,
+  url: absoluta(ruta),
+  about: { "@type": "Brand", name: pagina.nombre, ...(pagina.logo ? { logo: absoluta(pagina.logo) } : {}) },
+  mainEntity: {
+    "@type": "ItemList",
+    numberOfItems: lista.length,
+    itemListElement: lista.map((p, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      url: absoluta(`/producto/${p.sku}/`),
+      name: p.nombre,
+    })),
+  },
+};
+---
+
+<Layout
+  title={`${pagina.nombre}: productos y accesorios para tu vehículo`}
+  description={descripcion}
+  imagen={pagina.logo}
+  datosEstructurados={[listaJsonLd, migasJsonLd([["Inicio", "/"], ["Catálogo", "/catalogo/"], [pagina.nombre, ruta]])]}
+>
+  <div class="border-b border-neutral-200 bg-gradient-to-r from-brand-blue/10 to-brand-green/10 dark:border-neutral-800 dark:from-brand-blue/5 dark:to-brand-green/5">
+    <div class="mx-auto max-w-7xl px-4 py-10">
+      <nav class="text-sm text-neutral-500 dark:text-neutral-400">
+        <a href="/catalogo" class="hover:underline">Catálogo</a> / Marcas / {pagina.nombre}
+      </nav>
+      <div class="mt-3 flex flex-wrap items-center gap-4">
+        {
+          pagina.logo && (
+            <span class="flex h-16 w-36 flex-none items-center justify-center rounded-lg bg-white p-2 ring-1 ring-black/5">
+              <img src={pagina.logo} alt={`Logo ${pagina.nombre}`} class="max-h-full max-w-full object-contain" />
+            </span>
+          )
+        }
+        <h1 class="text-3xl font-extrabold tracking-tight text-neutral-900 dark:text-white sm:text-4xl lg:text-5xl">
+          Productos {pagina.nombre}
+        </h1>
+      </div>
+      <p class="mt-4 max-w-3xl text-neutral-600 dark:text-neutral-400">
+        {pagina.desc ? `${pagina.desc}. ` : ""}Encuentra {lista.length} producto{lista.length !== 1 ? "s" : ""} de la marca {pagina.nombre}
+        {tipos.length > 0 && <> en {tipos.slice(0, 5).join(", ")}{tipos.length > 5 ? " y más" : ""}</>}, con envíos a todo el Perú y atención por WhatsApp.
+      </p>
+      {
+        categorias.length > 1 && (
+          <p class="mt-2 text-sm text-neutral-500 dark:text-neutral-400">Categorías: {categorias.join(" · ")}</p>
+        )
+      }
+    </div>
+  </div>
+
+  <section class="mx-auto max-w-7xl px-4 py-10">
+    <ProductGrid client:visible productos={lista} />
+  </section>
+</Layout>

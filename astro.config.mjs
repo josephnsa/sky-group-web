@@ -18,7 +18,9 @@ const CARPETA_IMAGENES = path.join(process.cwd(), 'node_modules', '.cache', 'sky
 // src/lib/seo-paginas.ts: se agregan al mapa del sitio y se publican en
 // /seo-paginas.json (de ahí sale la lista que se envía a Bing).
 const ARCHIVO_SEO = path.join(process.cwd(), 'node_modules', '.cache', 'sky-seo', 'seo-paginas.json');
+/** @type {Record<string, { fecha: string; img: string[]; titulo: string }> | undefined} */
 let seoPaginas;
+/** @param {string} url */
 function datosSeo(url) {
   if (seoPaginas === undefined) {
     try {
@@ -27,9 +29,10 @@ function datosSeo(url) {
       seoPaginas = {};
     }
   }
-  return seoPaginas[decodeURI(url)];
+  return seoPaginas?.[decodeURI(url)];
 }
 
+/** @type {import('astro').AstroIntegration} */
 const imagenesLocales = {
   name: 'sky-imagenes-locales',
   hooks: {
@@ -62,7 +65,7 @@ export default defineConfig({
         return {
           ...item,
           lastmod: d.fecha,
-          img: d.img.map((url) => ({ url, title: d.titulo, caption: d.titulo })),
+          img: d.img.map((/** @type {string} */ url) => ({ url, title: d.titulo, caption: d.titulo })),
         };
       },
     }),

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { textoAltProducto } from "../lib/marca";
 import { getImagenProducto, type Producto } from "../data/catalog";
 import { IconSearch } from "./icons/ui";
 import AddToCartButton from "./AddToCartButton";
@@ -42,7 +43,7 @@ export default function ProductCard({ producto, onVistaRapida }: Props) {
           <img
             ref={imgRef}
             src={getImagenProducto(producto)}
-            alt={producto.nombre}
+            alt={textoAltProducto(producto)}
             onLoad={() => setCargada(true)}
             class={`h-full w-full object-cover transition-[transform,opacity] duration-500 group-hover:scale-110 ${
               cargada ? "scale-100 opacity-100" : "scale-95 opacity-0"
@@ -80,6 +81,9 @@ export default function ProductCard({ producto, onVistaRapida }: Props) {
         >
           {producto.nombre}
         </a>
+        {producto.precio == null && (
+          <p class="text-sm font-semibold text-brand-blue-dark dark:text-brand-blue">Precio a consultar</p>
+        )}
         {producto.precio != null && (
           <div class="flex items-baseline gap-2">
             <span class="text-lg font-bold text-neutral-900 dark:text-white">

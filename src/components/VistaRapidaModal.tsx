@@ -1,5 +1,6 @@
 import { useEffect } from "preact/hooks";
 import { motion } from "framer-motion";
+import { textoAltProducto } from "../lib/marca";
 import { getImagenProducto, type Producto } from "../data/catalog";
 import { IconClose } from "./icons/ui";
 import { DURATION, EASE_BRAND } from "../lib/motion";
@@ -70,7 +71,7 @@ export default function VistaRapidaModal({ producto, onClose }: Props) {
         <div class="grid gap-6 p-4 sm:grid-cols-2 sm:p-6">
           <img
             src={getImagenProducto(producto)}
-            alt={producto.nombre}
+            alt={textoAltProducto(producto)}
             class="aspect-square w-full rounded-lg bg-neutral-100 object-cover dark:bg-neutral-800"
           />
 
@@ -83,6 +84,9 @@ export default function VistaRapidaModal({ producto, onClose }: Props) {
               Código: <span class="font-semibold text-neutral-900 dark:text-white">{producto.sku}</span>
             </p>
 
+            {producto.precio == null && (
+              <p class="mt-3 text-lg font-bold text-neutral-900 dark:text-white">Precio a consultar</p>
+            )}
             {producto.precio != null && (
               <div class="mt-3 flex items-baseline gap-2">
                 <span class="text-xl font-bold text-neutral-900 dark:text-white">

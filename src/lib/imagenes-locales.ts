@@ -71,9 +71,18 @@ export function localizar(url: string, { carpeta, nombre, ancho, formato = "webp
 
   const promesa = turno(async () => {
     try {
-      const respuesta = await fetch(url, { signal: AbortSignal.timeout(60_000) });
-      if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
-      const original = Buffer.from(await respuesta.arrayBuffer());
+      // Hasta 3 intentos: una falla pasajera de red no deja la foto en Supabase.
+      let original: Buffer | undefined;
+      for (let intento = 1; !original; intento++) {
+        try {
+          const respuesta = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+          if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
+          original = Buffer.from(await respuesta.arrayBuffer());
+        } catch (e) {
+          if (intento >= 3) throw e;
+          await new Promise((r) => setTimeout(r, 2_000 * intento));
+        }
+      }
       let imagen = sharp(original, { failOn: "none" }).rotate().resize({ width: ancho, withoutEnlargement: true });
       imagen =
         formato === "jpg"

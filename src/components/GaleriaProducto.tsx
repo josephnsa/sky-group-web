@@ -3,6 +3,7 @@ import { IconClose } from "./icons/ui";
 
 interface Props {
   nombre: string;
+  textoAlt?: string; // texto de las fotos para Google Imágenes (nombre, marca y tipo)
   imagenes: string[]; // ya incluye la principal en la posición 0
   video?: string;
 }
@@ -20,7 +21,8 @@ function Flecha({ dir }: { dir: "izq" | "der" }) {
   );
 }
 
-export default function GaleriaProducto({ nombre, imagenes, video }: Props) {
+export default function GaleriaProducto({ nombre, textoAlt, imagenes, video }: Props) {
+  const alt = textoAlt ?? nombre;
   const [activa, setActiva] = useState(0);
   // Visor a pantalla completa dentro de la misma página (pedido del
   // cliente: ver la imagen más grande sin salir a otra pestaña).
@@ -110,7 +112,7 @@ export default function GaleriaProducto({ nombre, imagenes, video }: Props) {
           aria-label="Ver imagen más grande"
           class="group relative block w-full cursor-zoom-in overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-800"
         >
-          <img src={imagenes[activa]} alt={nombre} class="w-full object-cover" />
+          <img src={imagenes[activa]} alt={activa === 0 ? alt : `${alt} – foto ${activa + 1}`} class="w-full object-cover" />
           <span class="pointer-events-none absolute bottom-2 right-2 inline-flex items-center gap-1.5 rounded-md bg-black/60 px-2.5 py-1.5 text-xs font-medium text-white opacity-80 transition-opacity duration-200 group-hover:opacity-100">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
               <circle cx="11" cy="11" r="7" />
@@ -135,7 +137,7 @@ export default function GaleriaProducto({ nombre, imagenes, video }: Props) {
                   : "border-neutral-200 hover:border-neutral-300 dark:border-neutral-800 dark:hover:border-neutral-700"
               }`}
             >
-              <img src={src} alt={`${nombre}: miniatura`} class="h-full w-full object-cover" />
+              <img src={src} alt={`${alt}: miniatura`} class="h-full w-full object-cover" />
             </button>
           ))}
           {video && (
@@ -198,7 +200,7 @@ export default function GaleriaProducto({ nombre, imagenes, video }: Props) {
           >
             <img
               src={imagenes[visor]}
-              alt={`${nombre} — foto ${visor + 1}`}
+              alt={`${alt} – foto ${visor + 1}`}
               onClick={alternarZoom}
               title={zoom ? "Toca para alejar" : "Toca para acercar"}
               class={`rounded-md bg-white shadow-2xl ${
@@ -242,7 +244,7 @@ export default function GaleriaProducto({ nombre, imagenes, video }: Props) {
                     i === visor ? "border-brand-blue opacity-100" : "border-transparent opacity-60 hover:opacity-100"
                   }`}
                 >
-                  <img src={src} alt={`${nombre}: miniatura`} class="h-full w-full object-cover" />
+                  <img src={src} alt={`${alt}: miniatura`} class="h-full w-full object-cover" />
                 </button>
               ))}
             </div>

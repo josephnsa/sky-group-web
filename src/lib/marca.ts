@@ -10,3 +10,13 @@ export function esSinMarca(marca: string | null | undefined): boolean {
 export function marcaVisible(marca: string | null | undefined): string {
   return esSinMarca(marca) ? "S/M" : marca!.trim();
 }
+
+// Texto alternativo de la foto de un producto: nombre, marca (si no está ya en
+// el nombre) y tipo de producto. Es lo que Google Imágenes lee para saber qué
+// muestra la foto.
+export function textoAltProducto(p: { nombre: string; marca: string; subcategoria?: string }): string {
+  const nombre = p.nombre.trim();
+  const marca = esSinMarca(p.marca) ? "" : p.marca.trim();
+  const conMarca = marca && !nombre.toLowerCase().includes(marca.toLowerCase()) ? `${nombre} – ${marca}` : nombre;
+  return p.subcategoria ? `${conMarca} – ${p.subcategoria}` : conMarca;
+}

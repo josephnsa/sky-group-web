@@ -161,7 +161,8 @@ async function cargarDatos() {
       tipo: f.tipo?.trim() || undefined,
       nombre: f.nombre,
       marca: f.marca,
-      precio: f.precio != null ? Number(f.precio) : undefined,
+      // Precio 0 o vacío = "Precio a consultar" (no se muestra S/ 0.00).
+      precio: f.precio != null && Number(f.precio) > 0 ? Number(f.precio) : undefined,
       precioAnterior: f.precio_anterior != null ? Number(f.precio_anterior) : undefined,
       imagen: f.imagen ?? IMAGEN_PLACEHOLDER,
       imagenes: f.imagenes ?? undefined,

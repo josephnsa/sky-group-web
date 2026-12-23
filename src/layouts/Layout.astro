@@ -23,7 +23,10 @@ interface Props {
 }
 
 const { title, description = SITE.descripcion, imagen, tipo = "website", noindex = false, datosEstructurados } = Astro.props;
-const tituloCompleto = title ? `${title} | ${SITE.nombre}` : SITE.nombre;
+// "Perú" en el título ayuda a salir en búsquedas locales.
+const tituloCompleto = title
+  ? `${title} | ${SITE.nombre} Perú`
+  : `${SITE.nombre} Perú | Accesorios y equipamiento vehicular en Lima`;
 const descripcion = resumen(description || SITE.descripcion);
 // Dirección oficial de la página (con barra final, igual que el mapa del sitio).
 const ruta = Astro.url.pathname.endsWith("/") || Astro.url.pathname.includes(".") ? Astro.url.pathname : `${Astro.url.pathname}/`;

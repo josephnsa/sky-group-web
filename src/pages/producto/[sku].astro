@@ -4,7 +4,9 @@ import AddToCartButton from "../../components/AddToCartButton";
 import GaleriaProducto from "../../components/GaleriaProducto";
 import BotonConoceMas from "../../components/BotonConoceMas";
 import { getImagenProducto, productos } from "../../data/catalog";
-import { esSinMarca, marcaVisible } from "../../lib/marca";
+import { esSinMarca, marcaVisible, textoAltProducto } from "../../lib/marca";
+import { urlMarca } from "../../lib/marcas-paginas";
+import { configuracionSitio } from "../../data/configuracion";
 import { migasJsonLd, productoJsonLd } from "../../lib/seo";
 import DescripcionProducto from "../../components/DescripcionProducto";
 
@@ -29,10 +31,17 @@ const descripcionSeo = descripcionBase
     ? `${descripcionBase.replace(/\.?$/, ".")} ${producto.categoria}: envíos a todo el Perú y atención por WhatsApp con SKY Group.`
     : descripcionBase
   : `${producto.nombre}${esSinMarca(producto.marca) ? "" : ` ${producto.marca}`} (código ${producto.sku}). Cotiza por WhatsApp con SKY Group, envíos a todo el Perú.`;
+const marcaReal = esSinMarca(producto.marca) ? "" : marcaVisible(producto.marca);
+// Título para Google: nombre, marca (si no está en el nombre) y tipo de producto.
+const tituloSeo = `${
+  marcaReal && !producto.nombre.toLowerCase().includes(marcaReal.toLowerCase()) ? `${producto.nombre} – ${marcaReal}` : producto.nombre
+} | ${producto.subcategoria}`;
+const enlaceMarca = urlMarca(producto.marca, productos);
+const textoAlt = textoAltProducto(producto);
 ---
 
 <Layout
-  title={producto.nombre}
+  title={tituloSeo}
   description={descripcionSeo}
   imagen={producto.imagenCompartir ?? galeria[0]}
   tipo="product"
@@ -60,11 +69,18 @@ const descripcionSeo = descripcionBase
     </nav>
 
     <div class="mt-6 grid gap-8 sm:grid-cols-2">
-      <GaleriaProducto nombre={producto.nombre} imagenes={galeria} video={producto.video} client:load />
+      <GaleriaProducto nombre={producto.nombre} textoAlt={textoAlt} imagenes={galeria} video={producto.video} client:load />
 
       <div>
         <p class="text-sm text-neutral-700 dark:text-neutral-300">
-          Marca: <span class="font-bold uppercase text-neutral-900 dark:text-white">{marcaVisible(producto.marca)}</span>
+          Marca:{" "}
+          {enlaceMarca ? (
+            <a href={enlaceMarca} class="font-bold uppercase text-neutral-900 underline decoration-brand-blue/40 underline-offset-2 hover:text-brand-blue dark:text-white" title={`Ver todos los productos ${marcaVisible(producto.marca)}`}>
+              {marcaVisible(producto.marca)}
+            </a>
+          ) : (
+            <span class="font-bold uppercase text-neutral-900 dark:text-white">{marcaVisible(producto.marca)}</span>
+          )}
         </p>
         <h1 class="mt-1 text-2xl font-extrabold tracking-tight text-neutral-900 dark:text-white sm:text-3xl">
           {producto.nombre}
@@ -85,6 +101,21 @@ const descripcionSeo = descripcionBase
                 </span>
               )}
             </div>
+          )
+        }
+        {
+          producto.precio == null && (
+            <p class="mt-4 text-lg font-bold text-neutral-900 dark:text-white">
+              Precio a consultar{" "}
+              <a
+                href={`https://wa.me/${configuracionSitio.whatsappNumero}?text=${encodeURIComponent(`Hola, quisiera el precio de ${producto.nombre} (código ${producto.sku}).`)}`}
+                target="_blank"
+                rel="noopener"
+                class="ml-1 text-sm font-semibold text-brand-green-dark underline underline-offset-2 hover:text-brand-green dark:text-brand-green"
+              >
+                por WhatsApp
+              </a>
+            </p>
           )
         }
 
