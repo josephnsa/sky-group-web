@@ -208,6 +208,8 @@ async function cargarDatos() {
         d.imagen_url = await localizar(d.imagen_url, { carpeta: "carrusel", nombre: d.titulo || "promocion", ancho: 2560 });
       }),
     ]);
+    const { guardarSeoPaginas } = await import("../lib/seo-paginas");
+    await guardarSeoPaginas(productos as any);
   }
 
   return { categorias, productos, carrusel, ordenSub, ordenTipo };

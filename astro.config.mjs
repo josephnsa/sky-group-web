@@ -7,23 +7,39 @@ import AstroPWA from '@vite-pwa/astro';
 
 import sitemap from '@astrojs/sitemap';
 import { cp, rm } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 // Copia a la web publicada (/img/...) las fotos del panel que src/lib/imagenes-locales.ts
 // descargó y convirtió durante el build: así Google Imágenes sí puede mostrarlas.
 const CARPETA_IMAGENES = path.join(process.cwd(), 'node_modules', '.cache', 'sky-imagenes');
+// Fechas de cambio y fotos de cada producto, calculadas al construir por
+// src/lib/seo-paginas.ts: se agregan al mapa del sitio y se publican en
+// /seo-paginas.json (de ahí sale la lista que se envía a Bing).
+const ARCHIVO_SEO = path.join(process.cwd(), 'node_modules', '.cache', 'sky-seo', 'seo-paginas.json');
+let seoPaginas;
+function datosSeo(url) {
+  if (seoPaginas === undefined) {
+    try {
+      seoPaginas = JSON.parse(readFileSync(ARCHIVO_SEO, 'utf8')).paginas ?? {};
+    } catch {
+      seoPaginas = {};
+    }
+  }
+  return seoPaginas[decodeURI(url)];
+}
+
 const imagenesLocales = {
   name: 'sky-imagenes-locales',
   hooks: {
     'astro:build:start': async () => {
       await rm(CARPETA_IMAGENES, { recursive: true, force: true });
+      await rm(ARCHIVO_SEO, { force: true });
     },
-    'astro:build:done': async ({ dir, logger }) => {
-      if (!existsSync(CARPETA_IMAGENES)) return;
-      await cp(CARPETA_IMAGENES, path.join(fileURLToPath(dir), 'img'), { recursive: true });
-      logger.info('Fotos del panel copiadas a /img');
+    'astro:build:done': async ({ dir }) => {
+      if (existsSync(CARPETA_IMAGENES)) await cp(CARPETA_IMAGENES, path.join(fileURLToPath(dir), 'img'), { recursive: true });
+      if (existsSync(ARCHIVO_SEO)) await cp(ARCHIVO_SEO, path.join(fileURLToPath(dir), 'seo-paginas.json'));
     },
   },
 };
@@ -40,6 +56,15 @@ export default defineConfig({
       filter: (page) =>
         !/\/catalogo\/(4x4-off-road|electronica-y-tecnologia-vehicular|auxilio-vehicular|remolque|seguros|molduras-y-protectores|mantenimiento-y-herramientas|accesorios-tuning-y-decoracion|para-trabajo-y-negocio)\/?$/.test(page) &&
         !/\/admin(\/|$)/.test(page),
+      serialize(item) {
+        const d = datosSeo(item.url);
+        if (!d) return item;
+        return {
+          ...item,
+          lastmod: d.fecha,
+          img: d.img.map((url) => ({ url, title: d.titulo, caption: d.titulo })),
+        };
+      },
     }),
     AstroPWA({
       registerType: 'autoUpdate',
