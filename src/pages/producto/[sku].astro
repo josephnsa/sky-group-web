@@ -34,7 +34,7 @@ const descripcionSeo = descripcionBase
 <Layout
   title={producto.nombre}
   description={descripcionSeo}
-  imagen={galeria[0]}
+  imagen={producto.imagenCompartir ?? galeria[0]}
   tipo="product"
   datosEstructurados={[
     productoJsonLd({ ...producto, precio: producto.precio ?? null }, galeria, esSinMarca(producto.marca) ? null : marcaVisible(producto.marca)),

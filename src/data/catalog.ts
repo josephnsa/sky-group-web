@@ -40,6 +40,7 @@ export interface Producto {
   video?: string; // URL de video del producto (Supabase Storage), opcional
   enlaceConoceMas?: string; // botón "¡Conoce más!": TikTok/YouTube se abre en modal, otro enlace en pestaña nueva
   fichaTecnicaUrl?: string; // PDF descargable con la ficha técnica, opcional
+  imagenCompartir?: string; // versión JPG de la foto principal para la vista previa al compartir (solo en la web publicada)
   descripcion: string;
   destacado?: boolean;
   compatibilidad?: string[]; // modelos/vehículos compatibles, ej. "Toyota Yaris 2015-2020"
@@ -178,6 +179,36 @@ async function cargarDatos() {
 
   const ordenSub = new Map(((filasSubcategorias ?? []) as any[]).map((s) => [`${s.categoria_slug}|${s.nombre}`, s.orden as number]));
   const ordenTipo = new Map(((filasTipos ?? []) as any[]).map((t) => [`${t.categoria_slug}|${t.subcategoria}|${t.nombre}`, t.orden as number]));
+
+  // Al construir la web publicada, las fotos subidas desde el panel se copian
+  // a sky.com.pe (ver src/lib/imagenes-locales.ts): desde Supabase Google no
+  // las muestra en Google Imágenes. En el navegador y en `astro dev` no se hace.
+  if (import.meta.env.SSR && import.meta.env.PROD) {
+    const { localizar, esDeSupabase } = await import("../lib/imagenes-locales");
+    await Promise.all([
+      ...productos.map(async (p) => {
+        const original = p.imagen;
+        const [principal, compartir, ...galeria] = await Promise.all([
+          localizar(original, { carpeta: "productos", nombre: `${p.nombre} ${p.sku}`, ancho: 1600 }),
+          esDeSupabase(original)
+            ? localizar(original, { carpeta: "productos", nombre: `${p.nombre} ${p.sku}`, ancho: 1200, formato: "jpg" })
+            : Promise.resolve(undefined),
+          ...(p.imagenes ?? []).map((url, i) =>
+            localizar(url, { carpeta: "productos", nombre: `${p.nombre} ${p.sku} ${i + 2}`, ancho: 1600 }),
+          ),
+        ]);
+        p.imagen = principal;
+        if (compartir && compartir !== original) p.imagenCompartir = compartir;
+        if (p.imagenes) p.imagenes = galeria;
+      }),
+      ...categorias.map(async (c) => {
+        if (c.foto_url) c.foto_url = await localizar(c.foto_url, { carpeta: "categorias", nombre: c.nombre, ancho: 900 });
+      }),
+      ...carrusel.map(async (d) => {
+        d.imagen_url = await localizar(d.imagen_url, { carpeta: "carrusel", nombre: d.titulo || "promocion", ancho: 2560 });
+      }),
+    ]);
+  }
 
   return { categorias, productos, carrusel, ordenSub, ordenTipo };
 }

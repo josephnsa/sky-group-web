@@ -6,12 +6,34 @@ import tailwindcss from '@tailwindcss/vite';
 import AstroPWA from '@vite-pwa/astro';
 
 import sitemap from '@astrojs/sitemap';
+import { cp, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+// Copia a la web publicada (/img/...) las fotos del panel que src/lib/imagenes-locales.ts
+// descargó y convirtió durante el build: así Google Imágenes sí puede mostrarlas.
+const CARPETA_IMAGENES = path.join(process.cwd(), 'node_modules', '.cache', 'sky-imagenes');
+const imagenesLocales = {
+  name: 'sky-imagenes-locales',
+  hooks: {
+    'astro:build:start': async () => {
+      await rm(CARPETA_IMAGENES, { recursive: true, force: true });
+    },
+    'astro:build:done': async ({ dir, logger }) => {
+      if (!existsSync(CARPETA_IMAGENES)) return;
+      await cp(CARPETA_IMAGENES, path.join(fileURLToPath(dir), 'img'), { recursive: true });
+      logger.info('Fotos del panel copiadas a /img');
+    },
+  },
+};
 
 // https://astro.build/config
 export default defineConfig({
   site: 'https://www.sky.com.pe',
   integrations: [
     preact(),
+    imagenesLocales,
     sitemap({
       // Las URLs de categorías anteriores solo redirigen a la nueva
       // (src/data/redirecciones-categorias.ts): no se indexan.
@@ -63,6 +85,8 @@ export default defineConfig({
         // (incluido el panel de administración). Ahora las páginas se piden
         // primero a internet (ver runtimeCaching) y la copia solo se usa sin conexión.
         globPatterns: ['**/*.{js,css,svg,png,jpg,jpeg,webp,woff2}'],
+        // Las fotos de productos no se descargan por adelantado: se guardan al verlas.
+        globIgnores: ['img/**'],
         navigateFallback: null,
         // Sin esto, un service worker nuevo se queda "esperando" hasta que
         // se cierren TODAS las pestañas de la versión vieja antes de
