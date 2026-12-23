@@ -185,7 +185,7 @@ async function cargarDatos() {
   // a sky.com.pe (ver src/lib/imagenes-locales.ts): desde Supabase Google no
   // las muestra en Google Imágenes. En el navegador y en `astro dev` no se hace.
   if (import.meta.env.SSR && import.meta.env.PROD) {
-    const { localizar, esDeSupabase } = await import("../lib/imagenes-locales");
+    const { localizar, localizarArchivo, esDeSupabase } = await import("../lib/imagenes-locales");
     await Promise.all([
       ...productos.map(async (p) => {
         const original = p.imagen;
@@ -199,6 +199,8 @@ async function cargarDatos() {
           ),
         ]);
         p.imagen = principal;
+        p.video = await localizarArchivo(p.video, { carpeta: "videos", nombre: `${p.nombre} ${p.sku}` });
+        p.fichaTecnicaUrl = await localizarArchivo(p.fichaTecnicaUrl, { carpeta: "fichas", nombre: `ficha tecnica ${p.nombre} ${p.sku}` });
         if (compartir && compartir !== original) p.imagenCompartir = compartir;
         if (p.imagenes) p.imagenes = galeria;
       }),
@@ -211,12 +213,35 @@ async function cargarDatos() {
     ]);
     const { guardarSeoPaginas } = await import("../lib/seo-paginas");
     await guardarSeoPaginas(productos as any);
+    // Copia de los datos para el navegador (buscador de la cabecera, carrito):
+    // así no le piden nada a Supabase en cada visita. Ver cargarDatosNavegador().
+    const { guardarDatosNavegador } = await import("../lib/imagenes-locales");
+    await guardarDatosNavegador({ categorias, productos, carrusel, ordenSub: [...ordenSub], ordenTipo: [...ordenTipo] });
   }
 
   return { categorias, productos, carrusel, ordenSub, ordenTipo };
 }
 
-const { categorias: categoriasCache, productos, carrusel: carruselSlides, ordenSub, ordenTipo } = await cargarDatos();
+// En el navegador (buscador de la cabecera, carrito) los datos salen de
+// /datos/catalogo.json, que se genera al publicar con las fotos ya copiadas a
+// sky.com.pe. Antes cada visita consultaba Supabase y las miniaturas del
+// buscador descargaban las fotos originales (varios MB cada una) desde
+// Supabase, lo que agotaba el tráfico del plan gratuito. Si el archivo no
+// existe (por ejemplo con `astro dev`), se consulta Supabase como antes.
+async function cargarDatosNavegador(): Promise<Awaited<ReturnType<typeof cargarDatos>> | null> {
+  if (import.meta.env.SSR) return null;
+  try {
+    const r = await fetch("/datos/catalogo.json");
+    if (!r.ok) return null;
+    const d = await r.json();
+    return { ...d, ordenSub: new Map(d.ordenSub), ordenTipo: new Map(d.ordenTipo) };
+  } catch {
+    return null;
+  }
+}
+
+const { categorias: categoriasCache, productos, carrusel: carruselSlides, ordenSub, ordenTipo } =
+  (await cargarDatosNavegador()) ?? (await cargarDatos());
 
 export { productos, carruselSlides };
 

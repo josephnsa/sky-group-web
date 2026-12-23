@@ -63,6 +63,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Para comprimir los videos que se suban desde el panel (si ya viene
+      # instalado en el servidor de GitHub, no se instala de nuevo).
+      - name: ffmpeg
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+
       - name: Huella de los datos publicados
         run: node scripts/huella-datos.mjs > huella-datos.txt
         env:

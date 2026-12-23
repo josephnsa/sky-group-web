@@ -33,6 +33,18 @@ try {
 } catch {
   // Tabla todavía no migrada — se sigue con el fallback.
 }
+// Al publicar, los PDF y portadas subidos desde el panel se copian a
+// sky.com.pe: así las descargas no consumen el plan gratuito de Supabase.
+if (import.meta.env.PROD) {
+  const { localizar, localizarArchivo } = await import("../lib/imagenes-locales");
+  CATALOGOS = await Promise.all(
+    CATALOGOS.map(async (c: any) => ({
+      ...c,
+      archivo_url: (await localizarArchivo(c.archivo_url, { carpeta: "catalogos", nombre: `catalogo ${c.nombre ?? ""}` })) ?? c.archivo_url,
+      portada_url: c.portada_url ? await localizar(c.portada_url, { carpeta: "catalogos", nombre: `portada catalogo ${c.nombre ?? ""}`, ancho: 900 }) : c.portada_url,
+    })),
+  );
+}
 ---
 
 <Layout title="Catálogo amplio" description="Descarga los catálogos generales de SKY Group en PDF: accesorios y equipamiento para vehículos, con envíos a todo el Perú.">

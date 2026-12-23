@@ -102,13 +102,58 @@ export async function correoActual(): Promise<string | null> {
   return data.session?.user.email ?? null;
 }
 
+// Fotos: antes de subirlas se achican en el mismo navegador (WebP, lado mayor
+// de 1600 px, o 2560 px en el carrusel). Una foto de cámara o de diseño de 5 a
+// 10 MB queda en unos 150 a 400 KB sin diferencia visible. Así el plan
+// gratuito de Supabase no se llena (1 GB de almacenamiento, 5.5 GB de
+// descarga al mes) y la publicación tarda menos. GIF y SVG se suben tal cual.
+const TIPOS_FOTO_REDUCIBLE = /^image\/(jpeg|png|webp|bmp|avif|heic|heif)$/i;
+const LIMITE_SUPABASE_MB = 50; // tamaño máximo por archivo del plan gratuito
+
+async function reducirFoto(archivo: File, ladoMayor: number): Promise<File> {
+  if (!TIPOS_FOTO_REDUCIBLE.test(archivo.type)) return archivo;
+  try {
+    const bitmap = await createImageBitmap(archivo, { imageOrientation: "from-image" } as ImageBitmapOptions);
+    const escala = Math.min(1, ladoMayor / Math.max(bitmap.width, bitmap.height));
+    const ancho = Math.round(bitmap.width * escala);
+    const alto = Math.round(bitmap.height * escala);
+    const lienzo = document.createElement("canvas");
+    lienzo.width = ancho;
+    lienzo.height = alto;
+    const ctx = lienzo.getContext("2d");
+    if (!ctx) return archivo;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bitmap, 0, 0, ancho, alto);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((r) => lienzo.toBlob(r, "image/webp", 0.82));
+    // Si el navegador no sabe hacer WebP, o no se ganó nada, se sube la original.
+    if (!blob || blob.type !== "image/webp" || blob.size >= archivo.size) return archivo;
+    const nombre = archivo.name.replace(/\.[^.]+$/, "") + ".webp";
+    return new File([blob], nombre, { type: "image/webp" });
+  } catch {
+    return archivo;
+  }
+}
+
 // Sube un archivo al bucket público "imagenes" y devuelve su URL pública.
 // `carpeta` agrupa por tipo (categorias/productos/carrusel) dentro del mismo
 // bucket, para no mezclar todo suelto en la raíz.
-export async function subirImagen(archivo: File, carpeta: string): Promise<string> {
+export async function subirImagen(archivoOriginal: File, carpeta: string): Promise<string> {
+  const archivo = await reducirFoto(archivoOriginal, carpeta === "carrusel" ? 2560 : 1600);
+  if (archivo.size > LIMITE_SUPABASE_MB * 1024 * 1024) {
+    throw new Error(
+      `El archivo "${archivoOriginal.name}" pesa ${(archivo.size / 1024 / 1024).toFixed(0)} MB y el máximo es ${LIMITE_SUPABASE_MB} MB. ` +
+        (archivo.type.startsWith("video/")
+          ? "Reduce el video antes de subirlo (por ejemplo, exportándolo en 720p) o súbelo a YouTube/TikTok y usa el botón \"¡Conoce más!\"."
+          : "Reduce el archivo antes de subirlo."),
+    );
+  }
   const ext = archivo.name.split(".").pop();
   const ruta = `${carpeta}/${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage.from("imagenes").upload(ruta, archivo);
+  const { error } = await supabase.storage
+    .from("imagenes")
+    // Un año en caché: cada archivo tiene nombre único y nunca cambia.
+    .upload(ruta, archivo, { contentType: archivo.type || undefined, cacheControl: "31536000" });
   if (error) throw error;
   const { data } = supabase.storage.from("imagenes").getPublicUrl(ruta);
   return data.publicUrl;
