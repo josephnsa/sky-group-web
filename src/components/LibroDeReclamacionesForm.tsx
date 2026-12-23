@@ -1,11 +1,31 @@
-import { useState } from "preact/hooks";
-import { enviarReclamo, type DatosReclamo } from "../lib/reclamos";
+import { useEffect, useState } from "preact/hooks";
+import {
+  enviarReclamo,
+  generarCodigo,
+  guardarPendiente,
+  hojaDeReclamacion,
+  reintentarPendientes,
+  type DatosReclamo,
+} from "../lib/reclamos";
+import { NEGOCIO } from "../consts";
 
-type Estado = "idle" | "enviando" | "ok" | "error";
+type Estado = "idle" | "enviando" | "ok" | "respaldo";
 
 export default function LibroDeReclamacionesForm() {
   const [estado, setEstado] = useState<Estado>("idle");
   const [codigoReclamo, setCodigoReclamo] = useState<string | null>(null);
+  const [hoja, setHoja] = useState("");
+
+  // Reclamos que no se pudieron registrar antes (base de datos no disponible).
+  useEffect(() => {
+    reintentarPendientes();
+  }, []);
+
+  // Al terminar, se muestra el resultado (con el código) arriba de la pantalla.
+  useEffect(() => {
+    if (estado === "ok" || estado === "respaldo")
+      document.getElementById("resultado-reclamo")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [estado]);
 
   async function handleSubmit(e: Event) {
     e.preventDefault();
@@ -14,19 +34,64 @@ export default function LibroDeReclamacionesForm() {
     const datos = Object.fromEntries(new FormData(form).entries()) as unknown as DatosReclamo;
 
     setEstado("enviando");
+    const codigo = generarCodigo();
+    setCodigoReclamo(codigo);
     try {
-      const codigo = await enviarReclamo(datos);
-      setCodigoReclamo(codigo);
+      await enviarReclamo(datos, codigo);
       setEstado("ok");
       form.reset();
-    } catch (err) {
-      setEstado("error");
+    } catch {
+      // La base de datos no respondió: el reclamo igual queda registrado con
+      // su código, el cliente recibe su hoja y la envía por correo/WhatsApp.
+      guardarPendiente(datos, codigo);
+      setHoja(hojaDeReclamacion(datos, codigo));
+      setEstado("respaldo");
+      form.reset();
     }
+  }
+
+  if (estado === "respaldo") {
+    const asunto = encodeURIComponent(`Libro de Reclamaciones – ${codigoReclamo}`);
+    const cuerpo = encodeURIComponent(hoja);
+    const descarga = `data:text/plain;charset=utf-8,${encodeURIComponent(hoja)}`;
+    return (
+      <div id="resultado-reclamo" class="scroll-mt-24 space-y-4 rounded-lg border border-amber-300 bg-amber-50 p-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+        <p class="font-semibold">Tu reclamo quedó registrado con el código {codigoReclamo}.</p>
+        <p class="text-sm">
+          Para completar el envío, mándanos tu hoja de reclamación por correo o WhatsApp con uno de estos botones, y
+          guarda una copia. Nos pondremos en contacto contigo dentro del plazo establecido por ley.
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <a
+            href={`mailto:${NEGOCIO.correo}?subject=${asunto}&body=${cuerpo}`}
+            class="rounded-md bg-brand-blue px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark"
+          >
+            Enviar por correo
+          </a>
+          <a
+            href={`https://wa.me/${NEGOCIO.whatsappNumero}?text=${cuerpo}`}
+            target="_blank"
+            rel="noopener"
+            class="rounded-md bg-brand-green-dark px-4 py-2 text-sm font-semibold text-white hover:bg-brand-green"
+          >
+            Enviar por WhatsApp
+          </a>
+          <a
+            href={descarga}
+            download={`hoja-de-reclamacion-${codigoReclamo}.txt`}
+            class="rounded-md border border-amber-400 px-4 py-2 text-sm font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/40"
+          >
+            Descargar copia
+          </a>
+        </div>
+        <pre class="max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-white/70 p-3 text-xs text-neutral-800 dark:bg-neutral-900 dark:text-neutral-200">{hoja}</pre>
+      </div>
+    );
   }
 
   if (estado === "ok") {
     return (
-      <div class="rounded-lg border border-green-300 bg-green-50 p-6 text-green-900 dark:border-green-800 dark:bg-green-950 dark:text-green-200">
+      <div id="resultado-reclamo" class="scroll-mt-24 rounded-lg border border-green-300 bg-green-50 p-6 text-green-900 dark:border-green-800 dark:bg-green-950 dark:text-green-200">
         <p class="font-semibold">Tu reclamo fue registrado correctamente.</p>
         <p class="mt-1 text-sm">
           Código de reclamo: <strong>{codigoReclamo}</strong>
@@ -119,13 +184,6 @@ export default function LibroDeReclamacionesForm() {
           />
         </div>
       </fieldset>
-
-      {estado === "error" && (
-        <p class="text-sm text-red-600 dark:text-red-400">
-          Ocurrió un error al enviar tu reclamo. Intenta nuevamente o escríbenos
-          directamente.
-        </p>
-      )}
 
       <button
         type="submit"
