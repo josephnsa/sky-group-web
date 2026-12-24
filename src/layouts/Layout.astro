@@ -32,7 +32,8 @@ const descripcion = resumen(description || SITE.descripcion);
 const ruta = Astro.url.pathname.endsWith("/") || Astro.url.pathname.includes(".") ? Astro.url.pathname : `${Astro.url.pathname}/`;
 const canonica = absoluta(ruta);
 const imagenCompartir = absoluta(imagen || "/images/og/sky-group.jpg");
-const esImagenDeMarca = !imagen;
+// La imagen general y la de portada (primera diapositiva) miden 1200 x 630.
+const esImagenDeMarca = !imagen || imagen.startsWith("/img/compartir/");
 const jsonLd = datosEstructurados ? (Array.isArray(datosEstructurados) ? datosEstructurados : [datosEstructurados]) : [];
 ---
 

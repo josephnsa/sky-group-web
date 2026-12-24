@@ -207,3 +207,36 @@ export function localizarArchivo(url: string | undefined, { carpeta, nombre }: {
   enCurso.set(clave, promesa);
   return promesa;
 }
+
+// ---------------------------------------------------------------------------
+// Imagen para la vista previa al compartir el enlace del inicio (WhatsApp,
+// Facebook): la primera diapositiva del carrusel, recortada a 1200 x 630 (la
+// proporción que usan esas apps) y en JPG. El nombre lleva una huella del
+// contenido: si cambia la diapositiva, cambia el archivo y WhatsApp no muestra
+// la anterior guardada.
+export async function crearImagenCompartir(src: string | undefined, nombre: string): Promise<string | undefined> {
+  if (!src) return undefined;
+  try {
+    let datos: Buffer;
+    if (src.startsWith(`${PREFIJO_WEB}/`)) datos = await readFile(path.join(CARPETA_TEMPORAL, src.slice(PREFIJO_WEB.length + 1)));
+    else if (src.startsWith("/")) datos = await readFile(path.join(process.cwd(), "public", src));
+    else {
+      const r = await fetch(src, { signal: AbortSignal.timeout(60_000) });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      datos = Buffer.from(await r.arrayBuffer());
+    }
+    const salida = await sharp(datos, { failOn: "none" })
+      .rotate()
+      .resize({ width: 1200, height: 630, fit: "cover", position: "centre" })
+      .flatten({ background: "#ffffff" })
+      .jpeg({ quality: 82, mozjpeg: true })
+      .toBuffer();
+    const archivo = `${nombreSeguro(nombre)}-${createHash("sha1").update(salida).digest("hex").slice(0, 10)}.jpg`;
+    await mkdir(path.join(CARPETA_TEMPORAL, "compartir"), { recursive: true });
+    await writeFile(path.join(CARPETA_TEMPORAL, "compartir", archivo), salida);
+    return `${PREFIJO_WEB}/compartir/${archivo}`;
+  } catch (e) {
+    console.warn(`[imagenes-locales] No se pudo crear la imagen para compartir (${(e as Error).message}).`);
+    return undefined;
+  }
+}

@@ -61,6 +61,7 @@ export interface DiapositivaCarrusel {
   imagen_url: string;
   titulo: string | null;
   enlace: string | null;
+  imagenCompartir?: string; // solo la primera: vista previa al compartir el inicio (se genera al publicar)
 }
 
 const IMAGEN_PLACEHOLDER = "/images/placeholder-producto.svg";
@@ -211,6 +212,10 @@ async function cargarDatos() {
         d.imagen_url = await localizar(d.imagen_url, { carpeta: "carrusel", nombre: d.titulo || "promocion", ancho: 2560 });
       }),
     ]);
+    if (carrusel[0]) {
+      const { crearImagenCompartir } = await import("../lib/imagenes-locales");
+      carrusel[0].imagenCompartir = await crearImagenCompartir(carrusel[0].imagen_url, "sky-group-portada");
+    }
     const { guardarSeoPaginas } = await import("../lib/seo-paginas");
     await guardarSeoPaginas(productos as any);
     // Copia de los datos para el navegador (buscador de la cabecera, carrito):
