@@ -109,9 +109,22 @@ async function cargarDatos() {
   if (errorProductos) console.error("Error cargando productos desde Supabase:", errorProductos.message);
   if (errorCarrusel) console.error("Error cargando carrusel desde Supabase:", errorCarrusel.message);
 
+  // MODO RESPALDO: si Supabase no responde (pausado, restringido o caído), la
+  // web se arma con la copia de la última publicación (/datos/catalogo.json)
+  // y las fotos ya publicadas, más los ajustes urgentes de
+  // src/data/ajustes-respaldo.ts. Ver src/lib/respaldo.ts.
+  if (
+    import.meta.env.SSR &&
+    (errorCategorias || errorProductos || !filasCategorias?.length || !filasProductos?.length)
+  ) {
+    const copia = await cargarRespaldo();
+    if (copia) return copia;
+  }
+
   // Al PUBLICAR (GitHub Actions) sí se detiene: si Supabase está caído o
-  // pausado, publicar dejaría la web sin productos. Fallando aquí, la
-  // publicación se cancela y sigue en línea la versión anterior.
+  // pausado y tampoco hay copia de respaldo, publicar dejaría la web sin
+  // productos. Fallando aquí, la publicación se cancela y sigue en línea la
+  // versión anterior.
   if (
     process.env.GITHUB_ACTIONS &&
     (errorCategorias || errorProductos || !filasCategorias?.length || !filasProductos?.length)
@@ -224,7 +237,38 @@ async function cargarDatos() {
     await guardarDatosNavegador({ categorias, productos, carrusel, ordenSub: [...ordenSub], ordenTipo: [...ordenTipo] });
   }
 
-  return { categorias, productos, carrusel, ordenSub, ordenTipo };
+  return { categorias, productos, carrusel, ordenSub, ordenTipo, respaldo: false };
+}
+
+async function cargarRespaldo() {
+  const { leerRespaldo, traerArchivosPublicados } = await import("../lib/respaldo");
+  const d = await leerRespaldo<any>("catalogo");
+  if (!d?.productos?.length || !d?.categorias?.length) return null;
+  console.warn("[respaldo] Supabase no disponible: se publica con la copia de la última publicación.");
+  const { AJUSTES_RESPALDO } = await import("./ajustes-respaldo");
+  const productos = (d.productos as (Producto & { ocultar?: boolean })[])
+    .map((p) => ({ ...p, ...(AJUSTES_RESPALDO.productos[p.sku] ?? {}) }))
+    .filter((p) => !p.ocultar)
+    .map(({ ocultar: _o, ...p }) => p as Producto);
+  const categorias = d.categorias as CategoriaFila[];
+  const carrusel = (d.carrusel ?? []) as DiapositivaCarrusel[];
+  await traerArchivosPublicados([
+    ...productos.flatMap((p) => [p.imagen, ...(p.imagenes ?? []), p.imagenCompartir, p.video, p.fichaTecnicaUrl]),
+    ...categorias.map((c) => c.foto_url),
+    ...carrusel.flatMap((s) => [s.imagen_url, s.imagenCompartir]),
+  ]);
+  const { guardarDatosNavegador } = await import("../lib/imagenes-locales");
+  await guardarDatosNavegador({ ...d, productos, respaldo: true });
+  const { guardarSeoPaginas } = await import("../lib/seo-paginas");
+  await guardarSeoPaginas(productos as any);
+  return {
+    categorias,
+    productos,
+    carrusel,
+    ordenSub: new Map<string, number>(d.ordenSub ?? []),
+    ordenTipo: new Map<string, number>(d.ordenTipo ?? []),
+    respaldo: true,
+  };
 }
 
 // En el navegador (buscador de la cabecera, carrito) los datos salen de
@@ -239,14 +283,23 @@ async function cargarDatosNavegador(): Promise<Awaited<ReturnType<typeof cargarD
     const r = await fetch("/datos/catalogo.json");
     if (!r.ok) return null;
     const d = await r.json();
-    return { ...d, ordenSub: new Map(d.ordenSub), ordenTipo: new Map(d.ordenTipo) };
+    return { ...d, ordenSub: new Map(d.ordenSub), ordenTipo: new Map(d.ordenTipo), respaldo: !!d.respaldo };
   } catch {
     return null;
   }
 }
 
-const { categorias: categoriasCache, productos, carrusel: carruselSlides, ordenSub, ordenTipo } =
-  (await cargarDatosNavegador()) ?? (await cargarDatos());
+const {
+  categorias: categoriasCache,
+  productos,
+  carrusel: carruselSlides,
+  ordenSub,
+  ordenTipo,
+  respaldo,
+} = (await cargarDatosNavegador()) ?? (await cargarDatos());
+
+/** true si esta publicación se armó con la copia de respaldo (Supabase no disponible). */
+export const modoRespaldo = !!respaldo;
 
 export { productos, carruselSlides };
 

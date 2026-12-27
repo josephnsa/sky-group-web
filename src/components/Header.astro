@@ -5,7 +5,7 @@ import ThemeToggle from "./ThemeToggle.astro";
 import BuscadorConSugerencias from "./BuscadorConSugerencias";
 import { IconMenu, IconChevronDown } from "./icons/ui";
 import { iconoDeCategoria } from "./icons/categorias";
-import { getCategorias, getFotoCategoria } from "../data/catalog";
+import { getCategorias, getFotoCategoria, modoRespaldo } from "../data/catalog";
 import { SITE } from "../consts";
 
 const categorias = getCategorias();
@@ -55,7 +55,9 @@ const categorias = getCategorias();
           runtime de Astro: `client:idle` sin este valor llama a
           requestIdleCallback(cb, {timeout: undefined}), sin límite. */
         }
-        <AuthButton client:idle={{ timeout: 300 }} />
+        {/* En modo respaldo (Supabase no disponible) no se muestra "Iniciar sesión":
+            fallaría. Vuelve a aparecer en la primera publicación con Supabase activo. */}
+        {!modoRespaldo && <AuthButton client:idle={{ timeout: 300 }} />}
         <CartIcon client:only="preact" />
         <label
           for="menu-toggle"

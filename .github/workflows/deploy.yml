@@ -42,7 +42,11 @@ jobs:
           PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
           PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}
         run: |
-          actual=$(node scripts/huella-datos.mjs)
+          if ! actual=$(node scripts/huella-datos.mjs); then
+            echo "Supabase no disponible: no se publica y la web sigue como está."
+            echo "cambio=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           publicada=$(curl -fsSL "https://www.sky.com.pe/huella-datos.txt?t=$(date +%s)" || echo "sin-huella")
           echo "Datos: $actual | Publicada: $publicada"
           if [ "$actual" != "$publicada" ]; then echo "cambio=true" >> "$GITHUB_OUTPUT"; else echo "cambio=false" >> "$GITHUB_OUTPUT"; fi
@@ -69,7 +73,10 @@ jobs:
         run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
 
       - name: Huella de los datos publicados
-        run: node scripts/huella-datos.mjs > huella-datos.txt
+        # Si Supabase no responde se publica en modo respaldo, con una huella
+        # que no coincide con ninguna real: cuando Supabase vuelva, la revisión
+        # automática detecta el cambio y publica con los datos del panel.
+        run: node scripts/huella-datos.mjs > huella-datos.txt || echo "modo-respaldo" > huella-datos.txt
         env:
           PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
           PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}

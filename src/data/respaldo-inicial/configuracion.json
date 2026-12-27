@@ -1,0 +1,57 @@
+{
+ "id": 1,
+ "telefono": "950 486 811 / 922 555 680",
+ "correo": "administracion@sky.com.pe",
+ "direccion": "Av. México #1028, La Victoria, Lima, Perú",
+ "horario": "Lunes a viernes 9:00am - 6:00pm, sábados 9:00am - 5:00pm",
+ "whatsapp_numero": "51950486811",
+ "facebook": "https://www.facebook.com/SKYGROUPSAC",
+ "instagram": "https://www.instagram.com/skygroupsac/",
+ "tiktok": "https://www.tiktok.com/@skygroupsac",
+ "youtube": null,
+ "logo_url": "/images/brand/logo-blanco.png",
+ "foto_fachada_url": "/images/nosotros/fachada.webp",
+ "mision": "Nuestra principal misión es brindar soluciones integrales para vehículos a través de productos de calidad, variedad y funcionalidad, acompañados de una atención personalizada y eficiente. Trabajamos para satisfacer las necesidades de nuestros clientes, ofreciendo asesoría, confianza y soluciones que aporten valor a cada vehículo.",
+ "vision": "Ser una empresa referente en el mercado automotriz nacional e internacional, reconocida por la calidad y variedad de nuestros productos, la excelencia de nuestro servicio y nuestra capacidad para brindar soluciones innovadoras para todo tipo de vehículos.",
+ "historia": "SKY Group nació con el objetivo de brindar soluciones y accesorios para el mercado automotriz peruano. A lo largo de los años, hemos ampliado nuestro portafolio y desarrollado nuevas líneas de productos, atendiendo las necesidades tanto de clientes particulares como de negocios y distribuidores. Hoy continuamos creciendo, incorporando nuevos productos y fortaleciendo nuestra atención y distribución para ofrecer cada vez más alternativas para diferentes tipos de vehículos y necesidades.",
+ "valores": [
+  {
+   "desc": "Nos involucramos con las necesidades de nuestros clientes.",
+   "imagen": null,
+   "titulo": "Compromiso"
+  },
+  {
+   "desc": "Buscamos ofrecer productos confiables, prácticos y funcionales.",
+   "imagen": null,
+   "titulo": "Calidad"
+  },
+  {
+   "desc": "Brindamos atención cercana y personalizada.",
+   "imagen": null,
+   "titulo": "Servicio"
+  },
+  {
+   "desc": "Buscamos nuevas soluciones y productos para el mercado automotriz.",
+   "imagen": null,
+   "titulo": "Innovación"
+  },
+  {
+   "desc": "Construimos relaciones basadas en transparencia y responsabilidad.",
+   "imagen": null,
+   "titulo": "Confianza"
+  }
+ ],
+ "medios_pago": [
+  "Yape",
+  "Plin",
+  "Transferencia bancaria",
+  "POS"
+ ],
+ "envios_texto": null,
+ "envios_imagen_1": null,
+ "envios_imagen_2": null,
+ "atencion_video_url": null,
+ "atencion_mayorista_texto": "Atendemos pedidos al por mayor para negocios y distribuidores, escríbenos por WhatsApp para coordinar precios , volumen del pedido, ubicación y requerimientos de entrega.",
+ "atencion_tienda_youtube": "https://www.tiktok.com/@skygroupsac/video/7218714749427633414?is_from_webapp=1&sender_device=pc&web_id=7700996238329529863",
+ "atencion_mayorista_youtube": "https://www.tiktok.com/@skygroupsac/video/7606789372528086292?is_from_webapp=1&sender_device=pc&web_id=7700996238329529863"
+}

@@ -1,0 +1,26 @@
+[
+ {
+  "id": "bef89d49-3ed9-4d70-b827-8dc3df940e75",
+  "nombre": "Accesorios",
+  "descripcion": "Cubre volantes, respaldares, medidores de aire, protectores de puerta y mucho más",
+  "archivo_url": "/catalogos/catalogo-accesorios.pdf",
+  "portada_url": "/catalogos/portada-accesorios.webp",
+  "orden": 0
+ },
+ {
+  "id": "d64b7f32-e678-4a43-8764-270950499c22",
+  "nombre": "Equipamiento",
+  "descripcion": "Antivuelcos, Defensas, Estribos, Protectores y mucho más",
+  "archivo_url": "/catalogos/catalogo-equipamiento.pdf",
+  "portada_url": "/catalogos/portada-equipamiento.webp",
+  "orden": 1
+ },
+ {
+  "id": "0bc82594-078f-43dd-8911-c659368c2da1",
+  "nombre": "Barras, Parrillas y Porta Equipajes",
+  "descripcion": "Barras laterales y transversales, Parrillas de aluminio y Off road, Malla para carga, Porta Bicicletas y mucho más",
+  "archivo_url": "/catalogos/catalogo-barras-parrillas.pdf",
+  "portada_url": "/catalogos/portada-barras-parrillas.webp",
+  "orden": 2
+ }
+]

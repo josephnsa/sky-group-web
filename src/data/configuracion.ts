@@ -19,12 +19,31 @@ function normalizarWhatsapp(valor: unknown) {
 
 async function cargar() {
   let fila: Record<string, any> | null = null;
+  let respondio = false;
   try {
     const { data, error } = await supabase.from("configuracion_sitio").select("*").eq("id", 1).maybeSingle();
-    if (!error) fila = data;
+    if (!error) {
+      fila = data;
+      respondio = true;
+    }
   } catch {
     // Tabla todavía no migrada u otro problema de red — se sigue con los
     // valores de consts.ts, igual que si la fila simplemente no existiera.
+  }
+  // Al construir: se guarda una copia de los textos (Nosotros, contacto,
+  // redes...) y, si Supabase no respondió, se usa la copia de la última
+  // publicación en vez de volver a los textos por defecto (modo respaldo).
+  if (import.meta.env.SSR) {
+    const { guardarRespaldo, leerRespaldo } = await import("../lib/respaldo");
+    if (respondio) {
+      if (import.meta.env.PROD) await guardarRespaldo("configuracion", fila);
+    } else {
+      const copia = await leerRespaldo<Record<string, any>>("configuracion");
+      if (copia) {
+        fila = copia;
+        if (import.meta.env.PROD) await guardarRespaldo("configuracion", copia);
+      }
+    }
   }
 
   return {

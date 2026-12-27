@@ -19,7 +19,7 @@ const CARPETA_IMAGENES = path.join(process.cwd(), 'node_modules', '.cache', 'sky
 // /seo-paginas.json (de ahí sale la lista que se envía a Bing).
 const ARCHIVO_SEO = path.join(process.cwd(), 'node_modules', '.cache', 'sky-seo', 'seo-paginas.json');
 // Datos del catálogo para el navegador (buscador y carrito), sin consultar Supabase.
-const ARCHIVO_DATOS = path.join(process.cwd(), 'node_modules', '.cache', 'sky-datos', 'catalogo.json');
+const CARPETA_DATOS = path.join(process.cwd(), 'node_modules', '.cache', 'sky-datos');
 /** @type {Record<string, { fecha: string; img: string[]; titulo: string }> | undefined} */
 let seoPaginas;
 /** @param {string} url */
@@ -41,12 +41,12 @@ const imagenesLocales = {
     'astro:build:start': async () => {
       await rm(CARPETA_IMAGENES, { recursive: true, force: true });
       await rm(ARCHIVO_SEO, { force: true });
-      await rm(ARCHIVO_DATOS, { force: true });
+      await rm(CARPETA_DATOS, { recursive: true, force: true });
     },
     'astro:build:done': async ({ dir }) => {
       if (existsSync(CARPETA_IMAGENES)) await cp(CARPETA_IMAGENES, path.join(fileURLToPath(dir), 'img'), { recursive: true });
       if (existsSync(ARCHIVO_SEO)) await cp(ARCHIVO_SEO, path.join(fileURLToPath(dir), 'seo-paginas.json'));
-      if (existsSync(ARCHIVO_DATOS)) await cp(ARCHIVO_DATOS, path.join(fileURLToPath(dir), 'datos', 'catalogo.json'));
+      if (existsSync(CARPETA_DATOS)) await cp(CARPETA_DATOS, path.join(fileURLToPath(dir), 'datos'), { recursive: true });
     },
   },
 };

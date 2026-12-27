@@ -15,8 +15,15 @@ const TABLAS = ["productos", "categorias", "subcategorias", "tipos_producto", "c
 const partes = [];
 for (const tabla of TABLAS) {
   const r = await fetch(`${URL_BASE}/rest/v1/${tabla}?select=*`, { headers: { apikey: CLAVE, Authorization: `Bearer ${CLAVE}` } });
-  // Una tabla que todavía no existe no debe impedir publicar.
+  // Si Supabase no está disponible (pausado, restringido o caído), no se calcula
+  // una huella: el flujo no intenta publicar y la web sigue como está.
+  if (!r.ok && r.status !== 404) {
+    console.error(`Supabase no disponible (HTTP ${r.status} en ${tabla}).`);
+    process.exitCode = 2;
+    break;
+  }
+  // Una tabla que todavía no existe (404) no debe impedir publicar.
   const filas = r.ok ? await r.json() : [];
   partes.push(tabla, ...filas.map((f) => JSON.stringify(f)).sort());
 }
-process.stdout.write(createHash("sha256").update(partes.join("\n")).digest("hex"));
+if (!process.exitCode) process.stdout.write(createHash("sha256").update(partes.join("\n")).digest("hex"));

@@ -27,15 +27,29 @@ const CATALOGOS_DEFECTO = [
 ];
 
 let CATALOGOS = CATALOGOS_DEFECTO;
+let respondio = false;
 try {
   const { data, error } = await supabase.from("catalogos").select("*").order("orden");
+  if (!error) respondio = true;
   if (!error && data && data.length > 0) CATALOGOS = data;
 } catch {
   // Tabla todavía no migrada — se sigue con el fallback.
 }
+// Modo respaldo: si Supabase no respondió, se usa la lista de la última
+// publicación (con sus archivos ya copiados en sky.com.pe).
+const { guardarRespaldo, leerRespaldo, traerArchivosPublicados } = await import("../lib/respaldo");
+let deRespaldo = false;
+if (!respondio) {
+  const copia = await leerRespaldo<any[]>("catalogos");
+  if (copia?.length) {
+    CATALOGOS = copia;
+    deRespaldo = true;
+    await traerArchivosPublicados(copia.flatMap((c) => [c.archivo_url, c.portada_url]));
+  }
+}
 // Al publicar, los PDF y portadas subidos desde el panel se copian a
 // sky.com.pe: así las descargas no consumen el plan gratuito de Supabase.
-if (import.meta.env.PROD) {
+if (import.meta.env.PROD && !deRespaldo) {
   const { localizar, localizarArchivo } = await import("../lib/imagenes-locales");
   CATALOGOS = await Promise.all(
     CATALOGOS.map(async (c: any) => ({
@@ -45,6 +59,7 @@ if (import.meta.env.PROD) {
     })),
   );
 }
+if (import.meta.env.PROD) await guardarRespaldo("catalogos", CATALOGOS);
 ---
 
 <Layout title="Catálogo amplio" description="Descarga los catálogos generales de SKY Group en PDF: accesorios y equipamiento para vehículos, con envíos a todo el Perú.">
